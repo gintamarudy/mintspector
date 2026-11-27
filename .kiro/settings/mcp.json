@@ -1,0 +1,1 @@
+{"mcpServers":{"_template-evm-rpc":{"args":["./mcp-servers/evm-rpc/index.js"],"command":"node","description":"TEMPLATE: MCP server untuk baca on-chain (eth_call, balance, token info). Diisi saat build konsep A (MintSpector) — ini cerita MCP terkuat untuk write-up.","disabled":true}}}

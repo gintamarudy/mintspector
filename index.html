@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MintSpector — Freemint Safety Scanner</title>
+    <meta name="description" content="Scan BSC tokens for honeypot patterns, hidden taxes, and rug risks. One paste, one verdict, backed by on-chain evidence.">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🔍 MintSpector</h1>
+            <p class="tagline">Freemint Safety Scanner for BSC</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="scan-section">
+            <div class="input-group">
+                <label for="address-input">Contract Address or Project URL</label>
+                <input 
+                    type="text" 
+                    id="address-input" 
+                    placeholder="0x... or https://..." 
+                    aria-label="Enter BSC contract address or project URL"
+                />
+                <button id="scan-button" type="button">Scan</button>
+            </div>
+        </section>
+
+        <section class="loading" id="loading-section">
+            <div class="loading-spinner"></div>
+            <div class="loading-status" id="loading-status">Initializing scan...</div>
+        </section>
+
+        <section class="verdict-section" id="verdict-section" style="display: none;">
+            <div class="verdict-card" id="verdict-card">
+                <div class="verdict-badge" id="verdict-badge"></div>
+                <div class="score-display">
+                    <span class="score-label">Risk Score</span>
+                    <span class="score-value" id="score-value">—</span>
+                    <span class="score-max">/100</span>
+                </div>
+                <div class="verdict-details">
+                    <p class="scanned-address" id="scanned-address"></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="evidence-section" id="evidence-section" style="display: none;">
+            <h2>Evidence</h2>
+            <ul class="evidence-list" id="evidence-list">
+                <!-- Evidence items populated by JS -->
+            </ul>
+        </section>
+
+        <section class="error-section" id="error-section" style="display: none;">
+            <div class="error-card">
+                <h3>⚠️ Error</h3>
+                <p id="error-message"></p>
+            </div>
+        </section>
+
+        <section class="empty-state" id="empty-state">
+            <div class="empty-state-icon">🔍</div>
+            <h3>Ready to Scan</h3>
+            <p>Enter a BSC contract address or project URL above to check for honeypot patterns, hidden taxes, and rug risks.</p>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>MintSpector MVP — Read-only on-chain scanner. No wallet connection required.</p>
+            <p class="disclaimer">Not financial advice. Always verify before claiming.</p>
+        </div>
+    </footer>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>

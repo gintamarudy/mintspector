@@ -1,0 +1,28 @@
+# JANGAN abaikan .kiro — wajib ada di root repo (disqualifikasi bila di-ignore)
+# .kiro TIDAK BOLEH ada di file ini.
+
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Build output
+dist/
+build/
+.next/
+out/
+
+# Env & secrets — JANGAN PERNAH commit
+.env
+.env.*
+*.key
+*.pem
+*.secret
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+*.log

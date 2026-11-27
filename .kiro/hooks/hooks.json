@@ -1,0 +1,1 @@
+{"$schema":"https://kiro.dev/schemas/hooks.json","hooks":[{"command":"npm test","description":"TEMPLATE (nonaktif sampai build): jalankan test otomatis tiap file berubah.","enabled":false,"name":"run-tests-on-save","trigger":"onFileSave"}]}
