@@ -3,6 +3,10 @@
  * Buy/sell tax derived from honeypot simulation
  */
 
+// PancakeSwap quote token (default sell path); USDT/BUSD also supported
+// via the quoteToken parameter of simulateSellTax.
+const WBNB = '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c';
+
 /**
  * Calculate buy tax from simulation
  * @param {string} expectedAmountOut - Expected amount from getAmountsOut
@@ -59,19 +63,20 @@ export function calculateSellTax(amountIn, expectedAmountOut, actualAmountOut) {
  * @param {Object} rpc - RPC client with call method
  * @param {string} tokenAddress - Token contract address
  * @param {string} amountIn - Amount of tokens to sell (from buy simulation)
+ * @param {string} [quoteToken=WBNB] - Quote token address for the sell path
+ *        (WBNB, USDT or BUSD — must match the pair's quote token)
  * @returns {Promise<Object>} {success, expectedOut, tax, error}
  */
-export async function simulateSellTax(rpc, tokenAddress, amountIn) {
-    // router.getAmountsOut(amountIn, [token, WBNB])
+export async function simulateSellTax(rpc, tokenAddress, amountIn, quoteToken = WBNB) {
+    // router.getAmountsOut(amountIn, [token, quoteToken])
     const selector = '0xd06ca61f'; // getAmountsOut(uint256,address[])
-    const WBNB = '0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c';
     const PANCAKE_ROUTER = '0x10ED43C718714eb63d5aA57B78B54704E256024E';
-    
+
     const amountInHex = BigInt(amountIn).toString(16).padStart(64, '0');
     const pathOffset = '0000000000000000000000000000000000000000000000000000000000000040';
     const pathLength = '0000000000000000000000000000000000000000000000000000000000000002';
     const path0 = tokenAddress.slice(2).padStart(64, '0');
-    const path1 = WBNB.slice(2).padStart(64, '0');
+    const path1 = quoteToken.slice(2).padStart(64, '0');
     
     const data = selector + amountInHex + pathOffset + pathLength + path0 + path1;
     

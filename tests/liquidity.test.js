@@ -198,4 +198,60 @@ test('getPair - WBNB uses BUSD pair', async () => {
     assert.equal(pair, '0x58f876857a02d6762e0101bb5c46a8c1ed44dc16');
 });
 
+// --- Task 16: multi-quote pair lookup (USDT pair, JAGENT-like) ---
+
+test('getLiquidity - USDT pair: USD from stablecoin reserve (18 decimals)', async () => {
+    let callCount = 0;
+    const usdtReserve = (9647n * 10n ** 18n).toString(16).padStart(64, '0'); // 9,647 USDT
+    const tokenReserve = (200500000000n * 10n ** 18n).toString(16).padStart(64, '0'); // 200.5B tokens
+    const timestamp = '0000000000000000000000000000000000000000000000000000000065a1b2c3';
+    const rpc = {
+        call: async (method, params) => {
+            callCount++;
+            // getPair(token, WBNB) -> no pair
+            if (callCount === 1) {
+                assert.match(params[0].data, /bb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c/i, 'First lookup should try WBNB');
+                return '0x0000000000000000000000000000000000000000000000000000000000000000';
+            }
+            // getPair(token, USDT) -> JAGENT/USDT pair
+            else if (callCount === 2) {
+                assert.match(params[0].data, /55d398326f99059ff775485246999027b3197955/i, 'Second lookup should try USDT');
+                return '0x000000000000000000000000e6efcdef2b720d1eca2b69edb7ef357725680bea';
+            }
+            // getReserves (token0=USDT, token1=token)
+            else if (callCount === 3) {
+                return '0x' + usdtReserve + tokenReserve + timestamp;
+            }
+            // getBnbPrice (getAmountsOut) — still queried, unused for stable quotes
+            else if (callCount === 4) {
+                return '0x' +
+                    '0000000000000000000000000000000000000000000000000000000000000020' +
+                    '0000000000000000000000000000000000000000000000000000000000000002' +
+                    '0000000000000000000000000000000000000000000000000de0b6b3a7640000' +
+                    '0000000000000000000000000000000000000000000000103c1d94ccd5e00000';
+            }
+            // token0() -> USDT
+            else if (callCount === 5) {
+                return '0x00000000000000000000000055d398326f99059fF775485246999027B3197955';
+            }
+            // token1() -> token
+            else if (callCount === 6) {
+                return '0x0000000000000000000000008e6442663A4F8C50b6132c68d42A30E7DFE4Ae15';
+            }
+        }
+    };
+
+    const result = await getLiquidity(rpc, '0x8e6442663A4F8C50b6132c68d42A30E7DFE4Ae15');
+
+    assert.equal(result.pair, '0xe6efcdef2b720d1eca2b69edb7ef357725680bea');
+    assert.equal(result.quoteSymbol, 'USDT');
+    assert.equal(result.quoteAddress, '0x55d398326f99059fF775485246999027B3197955');
+    assert.equal(result.quoteReserve, (9647n * 10n ** 18n).toString());
+    assert.equal(result.tokenReserve, (200500000000n * 10n ** 18n).toString());
+    assert.equal(result.bnbReserve, '0', 'USDT pair has no BNB side');
+    // USD liquidity = 2 * 9,647 USDT = 19,294 USD (matches live ~$19,369)
+    assert.ok(Math.abs(result.usdLiquidity - 19294) < 1,
+        `Expected ~19294 USD, got ${result.usdLiquidity}`);
+});
+
 console.log('All liquidity.js tests passed ✓');

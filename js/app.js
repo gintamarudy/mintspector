@@ -242,7 +242,9 @@ async function runContractChecks(address) {
             evidence.push({
                 check: 'honeypot',
                 level: 'safe',
-                detail: 'Simulated sell succeeded'
+                detail: honeypotResult.quoteSymbol
+                    ? `Simulated sell succeeded (via ${honeypotResult.quoteSymbol})`
+                    : 'Simulated sell succeeded'
             });
             
             // Check 5: Tax computation (only if honeypot check passed)
@@ -273,10 +275,11 @@ async function runContractChecks(address) {
             });
         } else {
             const liqInfo = getLiquidityLevel(liquidityResult.usdLiquidity);
+            const viaQuote = liquidityResult.quoteSymbol ? `, via ${liquidityResult.quoteSymbol}` : '';
             evidence.push({
                 check: 'liquidity',
                 level: liqInfo.level,
-                detail: `Liquidity: $${liquidityResult.usdLiquidity.toFixed(2)} USD (pair: ${liquidityResult.pair})`
+                detail: `Liquidity: $${liquidityResult.usdLiquidity.toFixed(2)} USD (pair: ${liquidityResult.pair}${viaQuote})`
             });
         }
         

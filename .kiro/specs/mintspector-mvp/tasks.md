@@ -84,3 +84,55 @@
       test-driven dev, 106 unit tests, chunked sessions, live verification.
       tasks.md updated (all tasks marked done, task 11 with caveat).
       BUILD.md updated (task 13 + 14 deployment log).
+
+- [ ] 15. Honeypot false-positive fix (js/checks/honeypot.js + js/app.js):
+      the old simulateSell() did `transfer(pair, amount)` from address
+      0x0000000000000000000000000000000000000001, which happens to hold
+      2,080.7 CAKE but 0 AGC / 0 SQUID — so ANY token not held by 0x1 was
+      accused of being a honeypot (+40). Proven live via eth_call 27 Nov
+      23:0x WIB (AGC transfer-from-0x1 REVERTs even for 1 wei; CAKE
+      transfer-from-0x1 succeeds). Even the SQUID catch was luck (0x1
+      holds no SQUID), not a correct simulation — pair->pair and
+      dead-address transfers both SUCCEED for SQUID, so the block lives
+      in the real sell path (transferFrom / router swap), not in plain
+      transfer. Replace the sell simulation with a holder-based
+      simulation of the real sell path (find a real holder with balance
+      + router allowance, e.g. via Transfer logs, and eth_call the router
+      swap from that holder; exact mechanism per the live experiments
+      recorded in BUILD.md). If no meaningful simulation can run, return
+      inconclusive (+0, level 'unknown', clear note) — NEVER +40 for an
+      inconclusive simulation. A buy-simulation failure is also
+      inconclusive, not a honeypot. A real honeypot must still be
+      caught. Tests: taxed-token case (AGC-like), inconclusive case,
+      buy-fail case, real-honeypot case (SQUID-like).
+      Verify LIVE (5 tokens): AGC honeypot +0 (not flagged); SQUID
+      honeypot +40 (still flagged); CAKE still SAFE; WBNB still SAFE
+      0/100; JAGENT honeypot sane (pair via USDT).
+
+- [x] 16. Multi-quote pair lookup (js/checks/honeypot.js + liquidity.js
+      + taxes.js + js/app.js): getPair only tried WBNB, so JAGENT
+      (0x8e6442663A4F8C50b6132c68d42A30E7DFE4Ae15, USDT pair
+      0xE6efCdEf2b720d1eca2b69eDB7ef357725680BEa, ~$19,369 liquidity)
+      was reported as "No PancakeSwap V2 pair found" + liquidity +25.
+      Change pair lookup to try WBNB first, then USDT
+      (0x55d398326f99059fF775485246999027B3197955), then BUSD
+      (0xe9e7CEA3DedcA5984780Bafc599bD69ADd087D56); use the first pair
+      found in ALL checks (honeypot buy/sell paths, liquidity USD math,
+      tax quotes) and record the quote token in the evidence text
+      (e.g. "via USDT"). One shared lookup (single source of truth),
+      not a copy per module. Simulation amounts per quote: 0.1 WBNB /
+      100 USDT / 100 BUSD. WBNB-as-token special case stays (WBNB/BUSD
+      pair). Tests: WBNB-first priority, USDT fallback, BUSD fallback,
+      no-pair anywhere, USDT liquidity USD math (6 decimals).
+      Verify LIVE: JAGENT pair found (USDT 0xE6ef...), liquidity ~$19k
+      (not "No pair found"); AGC/CAKE/WBNB/SQUID unchanged or better.
+      **DONE (direct implementation — kiro-cli unusable at the time:
+      ModelRegistryUnavailableError, VM egress proxy down 27 Nov ~23:20+;
+      deviation recorded in BUILD.md)** — new shared module
+      js/checks/pair.js (findPair/getPair/QUOTE_TOKENS; BSC USDT is 18
+      decimals, verified via JAGENT/USDT reserves vs Dexscreener);
+      honeypot.js/liquidity.js use findPair, taxes.js simulateSellTax
+      takes a quoteToken param (default WBNB), app.js evidence shows
+      "via USDT/WBNB". Tests: 119/119 pass (106 baseline + 13 new:
+      8 pair, 3 honeypot, 1 liquidity, 1 taxes). Live verification
+      pending egress recovery (see BUILD.md).

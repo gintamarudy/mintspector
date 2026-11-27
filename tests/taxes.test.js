@@ -118,4 +118,28 @@ test('simulateSellTax - returns error when call reverts', async () => {
     assert.match(result.error, /execution reverted/);
 });
 
+test('simulateSellTax - uses USDT path when USDT quote is passed (Task 16)', async () => {
+    let seenData;
+    const rpc = {
+        call: async (method, params) => {
+            seenData = params[0].data;
+            return '0x' +
+                '0000000000000000000000000000000000000000000000000000000000000020' +
+                '0000000000000000000000000000000000000000000000000000000000000002' +
+                '0000000000000000000000000000000000000000000000056bc75e2d63100000' +
+                '00000000000000000000000000000000000000000000000016345785d8a0000';
+        }
+    };
+
+    const result = await simulateSellTax(
+        rpc,
+        '0x0000000000000000000000000000000000000001',
+        '100000000000000000000',
+        '0x55d398326f99059fF775485246999027B3197955' // USDT
+    );
+    assert.equal(result.success, true);
+    // Path must be [token, USDT]: last path address is USDT
+    assert.match(seenData, /55d398326f99059ff775485246999027b3197955/i, 'Sell path should end with USDT');
+});
+
 console.log('All taxes.js tests passed ✓');
