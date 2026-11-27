@@ -76,6 +76,8 @@ All scans performed on **27 November 2026** using the live app at [https://ginta
 
 **Note**: The honeypot check correctly fired (+40 points), but the verdict is CAUTION (not DANGER) because the score is 40, which falls in the 30–59 band. This is an edge case of the current weight design: a single high-value DANGER signal can land in CAUTION range if no other risks are present. See Known Limitations below.
 
+> **Correction (28 Nov 2026, Task 15):** the SQUID +40 above was a **false positive**. The old sell simulation transferred from address 0x1, which holds no SQUID. Live proof (full router swap from a real holder with an overridden allowance) shows **SQUID is sellable today — 0.099484 BNB out for 40.6 SQUID** — so the current code correctly scores it +0 on the honeypot check. The scoring edge case described here still applies in general to any lone +40 signal from a genuinely unsellable token.
+
 ### 2. CAKE Token (Clean Token)
 
 - **Address**: `0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82` (PancakeSwap CAKE)
