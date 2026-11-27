@@ -232,18 +232,33 @@ async function runContractChecks(address) {
                 level: 'unknown',
                 detail: `Honeypot check unavailable: ${honeypotResult.error || 'No pair'}`
             });
+        } else if (!honeypotResult.buySuccess) {
+            // Buy-sim failure is inconclusive, not a honeypot (Task 15)
+            evidence.push({
+                check: 'honeypot',
+                level: 'unknown',
+                detail: `Honeypot check inconclusive: ${honeypotResult.error || 'buy simulation failed'}`
+            });
+        } else if (!honeypotResult.conclusive) {
+            // No meaningful sell simulation could run (no holder, no
+            // storage slot, RPC failure) — NEVER +40 for inconclusive
+            evidence.push({
+                check: 'honeypot',
+                level: 'unknown',
+                detail: `Sell simulation inconclusive: ${honeypotResult.sellError || 'no seller found'}`
+            });
         } else if (!honeypotResult.sellSuccess) {
             evidence.push({
                 check: 'honeypot',
                 level: 'danger',
-                detail: `Simulated sell reverted — honeypot pattern detected`
+                detail: `Simulated sell reverted — honeypot pattern detected${honeypotResult.method ? ` (${honeypotResult.method} seller)` : ''}`
             });
         } else {
             evidence.push({
                 check: 'honeypot',
                 level: 'safe',
                 detail: honeypotResult.quoteSymbol
-                    ? `Simulated sell succeeded (via ${honeypotResult.quoteSymbol})`
+                    ? `Simulated sell succeeded (via ${honeypotResult.quoteSymbol}${honeypotResult.method ? `, ${honeypotResult.method} seller` : ''})`
                     : 'Simulated sell succeeded'
             });
             

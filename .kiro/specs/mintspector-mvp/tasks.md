@@ -85,7 +85,7 @@
       tasks.md updated (all tasks marked done, task 11 with caveat).
       BUILD.md updated (task 13 + 14 deployment log).
 
-- [ ] 15. Honeypot false-positive fix (js/checks/honeypot.js + js/app.js):
+- [x] 15. Honeypot false-positive fix (js/checks/honeypot.js + js/app.js):
       the old simulateSell() did `transfer(pair, amount)` from address
       0x0000000000000000000000000000000000000001, which happens to hold
       2,080.7 CAKE but 0 AGC / 0 SQUID — so ANY token not held by 0x1 was
@@ -108,6 +108,39 @@
       Verify LIVE (5 tokens): AGC honeypot +0 (not flagged); SQUID
       honeypot +40 (still flagged); CAKE still SAFE; WBNB still SAFE
       0/100; JAGENT honeypot sane (pair via USDT).
+      **DONE (direct implementation — kiro-cli unusable at the time:
+      ModelRegistryUnavailableError again, 28 Nov 01:20 WIB; same
+      deviation as Task 16)** — new js/checks/keccak.js (pure-JS
+      Keccak-256, verified against live SQUID storage keys);
+      honeypot.js rewritten: holder-based sell first (token contract /
+      Transfer-log buyers / Approval-log approvers with balance +
+      router allowance, full router swap from that seller), then
+      state-override fallback (dead as seller; _balances slot via
+      read-based eth_getStorageAt scan 0..128 — AGC 0, CAKE 1,
+      SQUID 101 — or override-probe for reflection _rOwned, e.g.
+      JAGENT 0; allowance slot = balances+1 with +2/+3 retry);
+      checkHoneypot returns conclusive=false for inconclusive/buy-fail
+      and app.js maps those to level 'unknown' (+0); +40 fires only
+      for a PROVEN sell revert from a valid seller. Tests: 132/132
+      pass (119 baseline + 4 keccak + 9 new Task 15: taxed-token,
+      inconclusive, buy-fail, real-honeypot transferFrom-block,
+      swap-stage block, override path slot 101, allowance-slot retry,
+      stale-holder fallback, reflection probe).
+      **SQUID CORRECTION (live proof exp17, 28 Nov 01:12 WIB): SQUID
+      IS SELLABLE today — full router swap from dead returns 0.099484
+      BNB for 40.6 SQUID; its old +40 was a false positive from the
+      broken 0x1 sim, and the current implementation is vanilla OZ
+      ERC20 with no sell block (owner renounced). The honest sim
+      gives SQUID +0, which is CORRECT — the spec's "SQUID +40 (still
+      flagged)" expectation is contradicted by live evidence and must
+      be updated (or a different live honeypot token chosen for that
+      test case). The mocked SQUID-like unit test still proves a real
+      honeypot is caught.**
+      Live verification 28 Nov ~01:30 WIB (verify-live.mjs): AGC
+      sell-OK +0 (liq $159,401 via WBNB); SQUID sell-OK +0 (liq
+      $327,517 via WBNB); CAKE sell-OK +0 (liq $15,974,801 via WBNB);
+      JAGENT sell-OK +0 (liq $18,683 via USDT); WBNB N/A (liq
+      $7,743,518 via BUSD).
 
 - [x] 16. Multi-quote pair lookup (js/checks/honeypot.js + liquidity.js
       + taxes.js + js/app.js): getPair only tried WBNB, so JAGENT
